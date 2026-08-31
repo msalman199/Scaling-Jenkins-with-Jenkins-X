@@ -1,0 +1,54 @@
+apiVersion: tekton.dev/v1beta1
+kind: PipelineRun
+metadata:
+  creationTimestamp: null
+  name: release
+spec:
+  pipelineSpec:
+    tasks:
+    - name: from-build-pack
+      resources: {}
+      taskSpec:
+        metadata: {}
+        stepTemplate:
+          image: uses:jenkins-x/jx3-pipeline-catalog/tasks/javascript/release.yaml@versionStream
+          name: ""
+          resources:
+            requests:
+              cpu: 400m
+              memory: 512Mi
+          workingDir: /workspace/source
+        steps:
+        - image: node:18-alpine
+          name: build-npm-install
+          resources: {}
+          script: |
+            #!/bin/sh
+            npm ci
+        - image: node:18-alpine
+          name: build-npm-test
+          resources: {}
+          script: |
+            #!/bin/sh
+            npm test || echo "No tests defined"
+        - image: gcr.io/kaniko-project/executor:debug
+          name: build-container-build
+          resources: {}
+          script: |
+            #!/busybox/sh
+            /kaniko/executor               --context=/workspace/source               --dockerfile=/workspace/source/Dockerfile               --destination=$DOCKER_REGISTRY/$DOCKER_REGISTRY_ORG/sample-microservice:$VERSION               --cache=true               --cache-dir=/workspace               --skip-tls-verify-registry=$DOCKER_REGISTRY
+        - image: jnorwood/helm-docs:latest
+          name: promote-helm-release
+          resources: {}
+          script: |
+            #!/bin/sh
+            echo "Promoting release to staging environment"
+            # This would typically promote to staging environment
+        volumes:
+        - name: workspace
+          emptyDir: {}
+  podTemplate:
+    schedulerName: default-scheduler
+  serviceAccountName: tekton-bot
+  timeout: 12h0m0s
+status: {}

@@ -1,0 +1,23 @@
+apiVersion: config.lighthouse.jenkins-x.io/v1alpha1
+kind: TriggerConfig
+spec:
+  presubmits:
+  - name: verify
+    context: "verify"
+    always_run: true
+    rerun_command: "/test verify"
+    trigger: "/test verify"
+    source: "pullrequest.yaml"
+  - name: integration
+    context: "integration"
+    always_run: true
+    rerun_command: "/test integration"
+    trigger: "/test integration"
+    source: "pullrequest.yaml"
+  postsubmits:
+  - name: release
+    context: "release"
+    source: "release.yaml"
+    branches:
+    - ^main$
+    - ^master$
